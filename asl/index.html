@@ -55,6 +55,7 @@ small{color:var(--mut)}
   <button id="btnFile">Video file</button>
   <input type="file" id="file" accept="video/*" hidden>
 </div>
+<div class="row"><input id="urlIn" type="url" placeholder="…or paste a video link (needs CORS, e.g. Wikimedia Commons)" style="flex:3"><button id="btnUrl">Load link</button></div>
 
 <div class="card">
   <div class="seg" id="mode">
@@ -163,6 +164,14 @@ $('file').onchange=async e=>{
   }catch(err){msg(err.message)}
 };
 
+$('btnUrl').onclick=async()=>{
+  const u=$('urlIn').value.trim(); if(!u) return;
+  try{
+    await loadModel(); stopStream(); usingFile=true; setMirror();
+    vid.crossOrigin='anonymous'; vid.src=u; vid.muted=true; vid.loop=false;
+    await vid.play(); $('btnCam').textContent='Start camera'; loop();
+  }catch(err){msg('Could not play that link: '+(err.message||err))}
+};
 // ---------- features ----------
 function shape(lm,handed){
   const s=Math.hypot(lm[9].x-lm[0].x,lm[9].y-lm[0].y,(lm[9].z-lm[0].z))||1e-3;
