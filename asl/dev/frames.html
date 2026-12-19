@@ -1,5 +1,5 @@
 <!DOCTYPE html><meta charset=utf-8><title>frames</title>
-<body style="margin:0;background:#000;color:#fff;font:28px sans-serif"><canvas id=c width=1920 height=960></canvas><div id=s></div>
+<body style="margin:0;background:#000;color:#fff;font:28px sans-serif"><canvas id=c width=1500 height=850></canvas><div id=s></div>
 <script>
 const SRC='https://upload.wikimedia.org/wikipedia/commons/transcoded/6/64/American_Sign_Language_demo_-_Travis_Dougherty.ogv/American_Sign_Language_demo_-_Travis_Dougherty.ogv.480p.vp9.webm';
 const T=[['A',17.5,18.5],['B',18.5,19.5],['C',19.5,20.5],['D',20.5,21.5],['E',21.5,22.34],['F',22.34,23.34],['G',23.34,24.34],['H',24.34,25.34],['I',25.34,26.19],['K',27.19,28.19],['L',28.19,29.06],['M',29.06,29.99],['N',29.99,30.85],['O',30.85,31.85],['P',31.85,32.71],['Q',32.71,33.48],['R',33.48,34.19],['S',34.19,35.03],['T',35.03,35.81],['U',35.81,36.51],['V',36.51,37.25],['W',37.25,38.25],['X',38.25,39.02],['Y',39.02,39.88]];
@@ -8,13 +8,13 @@ const v=document.createElement('video');v.crossOrigin='anonymous';v.muted=true;v
 const c=document.getElementById('c'),x=c.getContext('2d');
 const seek=t=>new Promise(r=>{v.onseeked=()=>setTimeout(r,150);v.currentTime=t});
 v.onloadedmetadata=async()=>{
-  const W=v.videoWidth,H=v.videoHeight, sx=.12*W, sw=.76*W, sy=.22*H, sh=.78*H;
-  for(let i=0;i<6;i++){
-    const e=T[p*6+i]; if(!e) break;
+  const W=v.videoWidth,H=v.videoHeight, sx=.44*W, sw=.30*W, sy=.18*H, sh=.30*H;
+  for(let i=0;i<9;i++){
+    const e=T[p*9+i]; if(!e) break;
     const t=e[1]+f*(e[2]-e[1]); await seek(t);
-    const cx=(i%3)*640, cy=Math.floor(i/3)*480;
-    x.drawImage(v,sx,sy,sw,sh,cx,cy,640,480);
-    x.fillStyle='#ff0';x.fillText(e[0]+'  t='+t.toFixed(2),cx+8,cy+34);
+    const cx=(i%3)*500, cy=Math.floor(i/3)*283;
+    x.drawImage(v,sx,sy,sw,sh,cx,cy,500,281);
+    x.fillStyle='#ff0';x.fillText(e[0]+' '+t.toFixed(2),cx+8,cy+30);
   }
   document.getElementById('s').textContent='done '+W+'x'+H;
 };
