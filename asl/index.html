@@ -375,14 +375,14 @@ function onResult(r){
   const inside=toks.filter(k=>k.k==='l'&&k.t>=t0&&k.t<=t1);
   // Letters seen during a word sign are usually just its hand shapes. A confident word replaces them.
   const strong=top[0]&&top[0].p>=(inside.length?0.6:0);
-  const ok=d.kind==='sign'&&seg.durationMs>=400&&strong;
+  const ok=d.kind==='sign'&&seg.durationMs>=200&&strong;
   barsUntil=performance.now()+2500;
   renderBars(top.map(t=>[t.w,t.p]));
   if(ok){
     toks=toks.filter(k=>!inside.includes(k));
     commitWord(top[0].w,true);
     lastRes={idx:toks.length-1,kind:'sign'};setState('Word: '+top[0].w,'on');
-  }else if(d.kind==='sign'&&seg.durationMs>=400&&!inside.length){
+  }else if(d.kind==="sign"&&!inside.length){
     lastRes={idx:toks.length,kind:'not-sure'};setState('Not sure. Tap a guess below.','warn');
   }else if(inside.length){ lastRes=null; renderAlts(null); return; }
   else{lastRes={idx:toks.length,kind:'not-sure'};setState(d.reason==='partial'?'Not sure. Step back so your shoulders show.':'Not sure. Tap a guess below.','warn');}
