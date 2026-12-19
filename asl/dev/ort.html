@@ -1,0 +1,24 @@
+<!DOCTYPE html><meta charset=utf-8><title>ort</title><body style="font:13px monospace;white-space:pre-wrap"><div id=o>loading…</div>
+<script type="module">
+import {loadSigns,LM} from '../signrt.mjs';
+const o=document.getElementById('o'),log=s=>o.textContent+='\n'+s;
+try{
+ const t0=performance.now();
+ const S=await loadSigns(); log('model loaded in '+Math.round(performance.now()-t0)+' ms');
+ const clips=await (await fetch('clips.json?v=1')).json();
+ let ok=0;
+ for(const c of clips.clips){
+  const frames=c.frames.map(flat=>{const f=new Float32Array(LM.FRAME_LENGTH).fill(NaN);clips.points.forEach((p,i)=>{const x=flat[2*i],y=flat[2*i+1];if(x==null||y==null)return;f[p*3]=x;f[p*3+1]=y;f[p*3+2]=0});return f});
+  let out=null;const rec=S.makeRecognizer(e=>{if(e.type==='result')out=e.result;if(e.type==='error')log('ERR '+e.message)});
+  frames.forEach((f,i)=>rec.push({frame:f,t:i*1000/c.fps,poses:1}));
+  const blank=new Float32Array(LM.FRAME_LENGTH).fill(NaN);
+  for(let i=0;i<12;i++)rec.push({frame:blank,t:(frames.length+i)*1000/c.fps,poses:1});
+  rec.flush();
+  await new Promise(r=>setTimeout(r,500));
+  const top=out?out.decision.top.map(g=>S.labels[g.index].label+':'+g.probability.toFixed(2)).join(' '):'(none)';
+  const hit=out&&S.labels[out.decision.top[0].index].sign===c.sign;ok+=hit?1:0;
+  log(c.sign.padEnd(8)+(out?out.decision.kind:'-')+' '+top+(hit?'  OK':''));
+ }
+ log(ok+'/'+clips.clips.length+' DONE');
+}catch(e){log('ERR '+(e.message||e))}
+</script>
