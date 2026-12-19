@@ -124,19 +124,27 @@ let hold={lab:null,n:0,locked:false};
 
 const CONN=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
 
+let delegateUsed='GPU',tracker=null;
+async function build(delegate){
+  if(!tracker){
+    const fs=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+    tracker=fs;
+  }
+  const base="https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+  landmarker=await HandLandmarker.createFromOptions(tracker,{baseOptions:{modelAssetPath:base,delegate},runningMode:'VIDEO',numHands:2});
+  delegateUsed=delegate;
+}
 async function loadModel(){
   if(landmarker) return;
   msg('Loading hand tracker…');
-  const fs=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
-  const base="https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
-  for(const delegate of ['GPU','CPU']){
-    try{
-      landmarker=await HandLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:base,delegate},runningMode:'VIDEO',numHands:2});
-      break;
-    }catch(e){console.warn(delegate,e)}
-  }
+  for(const d of ['GPU','CPU']){ try{ await build(d); break; }catch(e){console.warn(d,e)} }
   if(!landmarker) throw new Error('Could not load hand tracker (needs internet on first load).');
   msg('');
+}
+async function fallbackCPU(){
+  msg('GPU tracking failed, switching to CPU…');
+  try{ try{landmarker.close()}catch(e){} landmarker=null; await build('CPU'); lastT=-1; msg(''); loop(); }
+  catch(e){ msg('Tracking failed: '+(e.message||e)); }
 }
 
 async function startCam(){
@@ -224,7 +232,9 @@ function loop(){
   if(vid.readyState>=2 && vid.currentTime!==lastT){
     lastT=vid.currentTime;
     if(cv.width!==vid.videoWidth){cv.width=vid.videoWidth;cv.height=vid.videoHeight}
-    const res=landmarker.detectForVideo(vid,performance.now());
+    let res;
+    try{ res=landmarker.detectForVideo(vid,performance.now()); }
+    catch(e){ if(delegateUsed==='GPU'){fallbackCPU()} else {msg('Tracking error: '+(e.message||e))} return; }
     draw(res); step(res);
   }
   if(usingFile&&vid.ended){$('state').textContent='Video finished';return}
