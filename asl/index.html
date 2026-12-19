@@ -369,7 +369,7 @@ let curStatus='nothing',signing=false;
 function onRec(e){
   if(e.type==='status'){curStatus=e.status;if(!signing)setState(STATUS_TXT[e.status],e.status==='ok'?'on':'warn');}
   else if(e.type==='signing'){signing=true;setState('Signing…','on');renderCap('…');}
-  else if(e.type==='discarded'){signing=false;setState('Too short, try again','warn');renderOut();}
+  else if(e.type==='discarded'){signing=false;setState(STATUS_TXT[curStatus],curStatus==='ok'?'on':'warn');renderOut();}
   else if(e.type==='error'){signing=false;msg('Recognition error: '+e.message);}
   else if(e.type==='result'){signing=false;onResult(e.result);}
 }
@@ -388,7 +388,7 @@ function onResult(r){
   lastRes={start,kind:d.kind};
   renderAlts(top,d.kind);
 }
-function flashCap(w){renderCap(w);clearTimeout(flashT);flashT=setTimeout(()=>renderCap(null),1400)}
+function flashCap(w){renderCap(null)}
 function renderAlts(top,kind){
   const a=$('alts');a.innerHTML='';
   if(!top||!top.length) return;
