@@ -6,7 +6,19 @@
 const o=document.getElementById('o');const log=s=>o.textContent+= '\n'+s;
 try{
 await tf.setBackend('cpu');await tf.ready();
-const model=await tf.loadLayersModel('https://huggingface.co/AmimulBmeIU/asl-alphabet-classifier/resolve/main/tfjs/model.json');
+const base='https://huggingface.co/AmimulBmeIU/asl-alphabet-classifier/resolve/main/tfjs/';
+const mj=await (await fetch(base+'model.json')).json();
+log('keys '+Object.keys(mj).join(',')+' fmt '+mj.format+' gen '+mj.generatedBy);
+log(JSON.stringify(mj.modelTopology).slice(0,1500));
+log(JSON.stringify(mj.weightsManifest).slice(0,800));
+const cfg=mj.modelTopology.model_config?mj.modelTopology.model_config:mj.modelTopology;
+const layers=cfg.config.layers;
+if(layers[0].class_name!=='InputLayer'||!layers[0].config.batch_input_shape){
+  layers[0].config.batch_input_shape=[null,63];
+}
+const wbuf=await (await fetch(base+'group1-shard1of1.bin')).arrayBuffer();
+const specs=[];for(const g of mj.weightsManifest)specs.push(...g.weights);
+const model=await tf.loadLayersModel(tf.io.fromMemory({modelTopology:mj.modelTopology,weightSpecs:specs,weightData:wbuf}));
 const labels='ABCDEFGHIKLMNOPQRSTUVWXY'.split('');
 const data=await (await fetch('lm_alpha.json?v=1')).json();
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
