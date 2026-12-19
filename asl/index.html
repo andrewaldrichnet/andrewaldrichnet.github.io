@@ -4,148 +4,350 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f1115">
 <title>ASL Translator</title>
 <style>
-:root{--bg:#0f1115;--card:#1a1d24;--fg:#f2f3f5;--mut:#9aa0ab;--acc:#4f8cff;--ok:#33c27f;--bad:#ff5d5d}
+:root{--bg:#0f1115;--card:#1a1d24;--card2:#232834;--fg:#f2f3f5;--mut:#9aa0ab;--acc:#4f8cff;--ok:#33c27f;--warn:#f5b942;--bad:#ff5d5d}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 -apple-system,system-ui,sans-serif;padding:env(safe-area-inset-top) 12px calc(env(safe-area-inset-bottom) + 24px)}
-h1{font-size:20px;margin:14px 0 2px}
-p.sub{color:var(--mut);margin:0 0 10px;font-size:13px}
-.card{background:var(--card);border-radius:14px;padding:12px;margin:10px 0}
-.stage{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:3/4;max-height:60vh;width:100%}
-.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.mirror{transform:scaleX(-1)}
-.badge{position:absolute;left:8px;top:8px;right:8px;background:rgba(0,0,0,.6);border-radius:10px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;font-size:15px}
-.badge b{font-size:28px}
-button,select,input{font:inherit;color:var(--fg);background:#2a2f3a;border:0;border-radius:10px;padding:10px 12px}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:16px/1.4 -apple-system,system-ui,sans-serif;padding:env(safe-area-inset-top) 12px calc(env(safe-area-inset-bottom) + 28px);max-width:720px;margin:0 auto}
+header{display:flex;align-items:baseline;justify-content:space-between;margin:12px 2px 8px}
+h1{font-size:20px;margin:0}
+header small{color:var(--mut)}
+a{color:var(--acc)}
+button,select,input{font:inherit;color:var(--fg);background:var(--card2);border:0;border-radius:10px;padding:10px 12px;min-height:42px}
 button{font-weight:600}
 button.p{background:var(--acc)}
 button.g{background:var(--ok);color:#06210f}
-button.d{background:var(--bad)}
+button.d{background:#3a2226;color:#ffb4b4}
 button:disabled{opacity:.4}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 .row>*{flex:1 1 auto}
-#out{min-height:56px;font-size:24px;word-break:break-word;background:#0b0d11;border-radius:10px;padding:10px}
-.seg{display:flex;background:#2a2f3a;border-radius:10px;padding:3px}
-.seg button{flex:1;background:transparent;padding:8px}
+.card{background:var(--card);border-radius:14px;padding:12px;margin:10px 0}
+.card h3{margin:0 0 6px;font-size:16px}
+small,.mut{color:var(--mut);font-size:13px}
+
+/* stage */
+.stage{position:relative;background:#000;border-radius:16px;overflow:hidden;width:100%;aspect-ratio:3/4;max-height:68vh}
+.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.mirror{transform:scaleX(-1)}
+.pill{position:absolute;left:10px;top:10px;background:rgba(0,0,0,.62);border-radius:999px;padding:5px 11px;font-size:13px;display:flex;gap:7px;align-items:center;backdrop-filter:blur(6px)}
+.dot{width:9px;height:9px;border-radius:50%;background:#666}
+.dot.on{background:var(--ok)}.dot.warn{background:var(--warn)}
+.big{position:absolute;right:10px;top:10px;width:84px;height:84px;display:none}
+.big.show{display:block}
+.big svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.big .bg{fill:rgba(0,0,0,.62);stroke:rgba(255,255,255,.18);stroke-width:5}
+.big .fg{fill:none;stroke:var(--ok);stroke-width:5;stroke-linecap:round;stroke-dasharray:226.2;stroke-dashoffset:226.2;transition:stroke-dashoffset .06s linear,stroke .15s}
+.big b{position:absolute;inset:0;display:grid;place-items:center;font-size:44px;font-weight:800;text-shadow:0 1px 4px #000}
+.big.weak b{opacity:.55}
+.cap{position:absolute;left:0;right:0;bottom:0;padding:34px 14px 12px;background:linear-gradient(transparent,rgba(0,0,0,.88));font-size:28px;font-weight:700;line-height:1.15;letter-spacing:.02em;text-shadow:0 1px 3px #000;min-height:84px;display:flex;align-items:flex-end;word-break:break-word}
+.cap .pend{color:var(--warn);border-bottom:3px solid var(--warn);margin-left:1px}
+.cap .ph{font-size:16px;font-weight:500;color:#b8bec9;letter-spacing:0}
+.hint{position:absolute;left:18px;right:18px;top:42%;transform:translateY(-50%);text-align:center;color:#d6dae3;font-size:16px;pointer-events:none;line-height:1.35}
+.hint b{display:block;font-size:19px;margin-bottom:4px}
+#msg{color:var(--warn);font-size:13px;min-height:18px;margin:6px 2px 0}
+
+/* tabs */
+.tabs{display:flex;background:var(--card);border-radius:12px;padding:4px;margin:12px 0 4px;position:sticky;top:0;z-index:5}
+.tabs button{flex:1;background:transparent;padding:9px 4px}
+.tabs button.on{background:var(--acc)}
+section[hidden]{display:none}
+
+/* transcript + candidates */
+#out{min-height:60px;font-size:26px;font-weight:600;word-break:break-word;background:#0b0d11;border-radius:10px;padding:10px 12px;line-height:1.25}
+#out.empty{color:#5c6270;font-weight:400;font-size:17px}
+.bars{display:grid;gap:6px;margin-top:2px}
+.bar{display:grid;grid-template-columns:26px 1fr 40px;gap:8px;align-items:center;font-size:14px}
+.bar b{font-size:18px;text-align:center}
+.bar .t{height:9px;background:#0b0d11;border-radius:5px;overflow:hidden}
+.bar .t i{display:block;height:100%;width:0;background:var(--acc);border-radius:5px;transition:width .1s}
+.bar:first-child .t i{background:var(--ok)}
+.bar span{color:var(--mut);text-align:right}
+.seg{display:flex;background:var(--card2);border-radius:10px;padding:3px}
+.seg button{flex:1;background:transparent;padding:8px;min-height:36px}
 .seg button.on{background:var(--acc)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{background:#2a2f3a;border-radius:20px;padding:4px 10px;font-size:14px}
+.chip{background:var(--card2);border-radius:20px;padding:5px 11px;font-size:14px}
 .chip i{font-style:normal;color:var(--mut);margin-left:4px}
 .chip.m{outline:1px solid var(--acc)}
+.sw{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);margin-top:6px}
+.sw input{min-height:0;width:20px;height:20px;padding:0}
 textarea{width:100%;min-height:70px;background:#0b0d11;color:var(--fg);border:0;border-radius:10px;padding:8px;font:12px monospace}
-.cap{position:absolute;left:0;right:0;bottom:0;padding:28px 12px 12px;background:linear-gradient(transparent,rgba(0,0,0,.85));font-size:26px;font-weight:700;line-height:1.2;text-shadow:0 1px 3px #000;min-height:70px;display:flex;align-items:flex-end}
-.prog{position:absolute;left:0;bottom:0;height:5px;background:var(--ok);width:0;transition:width .08s}
-.hint{position:absolute;left:12px;right:12px;top:50%;transform:translateY(-50%);text-align:center;color:#cfd3dc;font-size:15px;pointer-events:none}
-small{color:var(--mut)}
-#msg{color:var(--mut);font-size:13px;min-height:18px}
+ol,ul{margin:6px 0 6px 18px;padding:0}li{margin:3px 0}
 </style>
 </head>
 <body>
-<h1>ASL Translator</h1>
-<p class="sub">Hand tracking runs on-device. Nothing is uploaded. You teach it the signs.</p>
+<header><h1>ASL Translator</h1><small>on-device · nothing uploaded</small></header>
 
-<div class="stage">
+<div class="stage" id="stage">
   <video id="vid" playsinline muted></video>
   <canvas id="cv"></canvas>
-  <div class="badge"><span id="state">Camera off</span><b id="pred">–</b></div>
-  <div class="hint" id="hint">Tap “Try demo video” or Start camera</div>
+  <div class="pill"><span class="dot" id="dot"></span><span id="state">Camera off</span></div>
+  <div class="big" id="big"><svg viewBox="0 0 80 80"><circle class="bg" cx="40" cy="40" r="36"/><circle class="fg" id="ring" cx="40" cy="40" r="36"/></svg><b id="bigL"></b></div>
+  <div class="hint" id="hint"><b>Fingerspell in front of the camera</b>Show one hand, palm toward the camera, about an arm's length away. Hold each letter for a beat.</div>
   <div class="cap" id="cap"></div>
-  <div class="prog" id="prog"></div>
 </div>
 <div id="msg"></div>
 
 <div class="row">
-  <button class="p" id="btnCam">Start camera</button>
+  <button class="p" id="btnCam" style="flex:2">Start camera</button>
   <button id="btnFlip">Flip</button>
-  <button id="btnFile">Video file</button>
+  <button class="g" id="btnDemo">Demo video</button>
+</div>
+<div class="row">
+  <button id="btnFile">Video file…</button>
+  <button id="btnLink">Video link…</button>
   <input type="file" id="file" accept="video/*" hidden>
 </div>
-<div class="row"><input id="urlIn" type="url" placeholder="…or paste a video link (needs CORS, e.g. Wikimedia Commons)" style="flex:3"><button id="btnUrl">Load link</button></div>
-<div class="row"><button class="g" id="btnDemo">Try demo video (ASL alphabet)</button></div>
+<div class="row" id="linkRow" hidden><input id="urlIn" type="url" placeholder="Paste a video link (must allow cross-site use, e.g. Wikimedia Commons)" style="flex:3"><button id="btnUrl">Load</button></div>
 
-<div class="card">
-  <div class="seg" id="mode">
-    <button class="on" data-m="static">Letters / hand shapes</button>
-    <button data-m="motion">Moving signs</button>
-  </div>
-  <div id="staticHelp"><small>Hold a trained hand shape steady for half a second to add it to the text.</small></div>
-  <div id="motionHelp" hidden><small>Tap "Translate sign", then perform the sign within 2 seconds.</small>
-    <div class="row"><button class="g" id="btnTranslate">Translate sign (2s)</button></div></div>
-</div>
+<nav class="tabs" id="tabs">
+  <button class="on" data-t="tr">Translate</button>
+  <button data-t="teach">Teach</button>
+  <button data-t="learn">Learn</button>
+</nav>
 
-<div class="card">
-  <div id="out"></div>
-  <div class="row">
-    <button id="btnSpace">Space</button>
-    <button id="btnBack">⌫</button>
-    <button id="btnSpeak">Speak</button>
-    <button class="d" id="btnClear">Clear</button>
+<!-- TRANSLATE -->
+<section id="tab-tr">
+  <div class="card">
+    <div class="seg" id="mode">
+      <button class="on" data-m="static">Fingerspelling</button>
+      <button data-m="motion">Moving signs</button>
+    </div>
+    <div id="staticHelp" class="mut" style="margin-top:8px;font-size:13px">Reads the ASL alphabet (A–Y) from your hand shape. Hold a letter steady until the ring fills. Pause to start a new word.</div>
+    <div id="motionHelp" hidden style="margin-top:8px"><small>Moving signs (J, Z, words) must be taught first in the Teach tab. Tap Translate, then sign within 2 seconds.</small>
+      <div class="row"><button class="g" id="btnTranslate">Translate sign (2s)</button></div></div>
   </div>
-</div>
 
-<div class="card">
-  <b>Teach it</b>
-  <div class="row">
-    <input id="label" list="labels" placeholder="Letter or word, e.g. A or HELLO" autocapitalize="characters" autocomplete="off">
-    <datalist id="labels"></datalist>
+  <div class="card">
+    <h3>Translation</h3>
+    <div id="out" class="empty">Your translation appears here.</div>
+    <div class="row">
+      <button id="btnSpace">Space</button>
+      <button id="btnBack">⌫</button>
+      <button id="btnSpeak">Speak</button>
+      <button id="btnCopy">Copy</button>
+      <button class="d" id="btnClear">Clear</button>
+    </div>
+    <label class="sw"><input type="checkbox" id="autoSpace" checked> Add a space when the hand leaves the picture for a moment</label>
   </div>
-  <div class="row" id="trainStatic">
-    <button class="g" id="btnHold">Hold to capture hand shape</button>
-  </div>
-  <div class="row" id="trainMotion" hidden>
-    <button class="g" id="btnRec">Record sign (2s)</button>
-  </div>
-  <small>Tips: capture 20+ frames per letter, vary angle and distance a little. Record 3+ takes per moving sign.</small>
-  <div class="chips" id="chips" style="margin-top:8px"></div>
-</div>
 
-<div class="card">
-  <b>Learn the signs</b>
-  <p class="sub" style="margin:4px 0 8px">Look a sign up on <a href="https://www.handspeak.com" target="_blank" rel="noopener" style="color:var(--acc)">Handspeak</a> (ASL alphabet, dictionary, number signs), copy it, then teach it above. A sign is defined by handshape, location, movement and palm direction. This app sees handshape and hand movement. It cannot see facial grammar, which ASL also uses.</p>
-  <small>Quick labels (tap to fill the label box):</small>
-  <div class="chips" id="quick" style="margin-top:6px"></div>
-  <small style="display:block;margin-top:6px">J and Z are drawn in the air, so train them in "Moving signs" mode.</small>
-</div>
+  <div class="card">
+    <h3>What it sees</h3>
+    <div class="bars" id="bars"><small>Waiting for a hand…</small></div>
+  </div>
+</section>
 
-<div class="card">
-  <b>Backup</b>
-  <div class="row"><button id="btnExport">Show data</button><button id="btnImport">Load pasted data</button><button class="d" id="btnWipe">Delete all</button></div>
-  <textarea id="data" placeholder="Exported training data appears here. Paste data and tap Load to restore."></textarea>
-</div>
+<!-- TEACH -->
+<section id="tab-teach" hidden>
+  <div class="card">
+    <h3>Teach it your style</h3>
+    <small>The built-in letter model works out of the box. Teach a shape only if it keeps misreading you, or to add numbers and your own signs. What you teach wins over the built-in guess.</small>
+    <div class="row">
+      <input id="label" list="labels" placeholder="Letter or word, e.g. A or HELLO" autocapitalize="characters" autocomplete="off">
+      <datalist id="labels"></datalist>
+    </div>
+    <div class="row" id="trainStatic"><button class="g" id="btnHold">Hold to capture hand shape</button></div>
+    <div class="row" id="trainMotion" hidden><button class="g" id="btnRec">Record sign (2s)</button></div>
+    <small>Capture 20+ frames per shape and vary angle and distance a little. Record 3+ takes per moving sign. Moving signs use the “Moving signs” mode on the Translate tab.</small>
+    <div class="chips" id="chips" style="margin-top:8px"></div>
+    <small style="display:block;margin-top:8px">Quick labels:</small>
+    <div class="chips" id="quick" style="margin-top:6px"></div>
+  </div>
+  <div class="card">
+    <h3>Backup</h3>
+    <div class="row"><button id="btnExport">Show data</button><button id="btnImport">Load pasted data</button><button class="d" id="btnWipe">Delete all</button></div>
+    <textarea id="data" placeholder="Exported training data appears here. Paste data and tap Load to restore."></textarea>
+  </div>
+</section>
+
+<!-- LEARN -->
+<section id="tab-learn" hidden>
+  <div class="card">
+    <h3>How to get a good read</h3>
+    <ol>
+      <li>Good light, plain background, one hand in view.</li>
+      <li>Palm toward the camera, hand about the size of your face.</li>
+      <li>Hold each letter still for about half a second.</li>
+      <li>Look at <b>What it sees</b>: if two letters are close, adjust your shape slightly.</li>
+    </ol>
+    <small>Look-alikes that need a clear shape: <b>M N S T A E</b>, <b>U V R K</b>, <b>D F O</b>.</small>
+  </div>
+  <div class="card">
+    <h3>What this can and can't do</h3>
+    <ul>
+      <li>It reads the <b>fingerspelled alphabet</b> (A–Y). J and Z move, so teach them as moving signs.</li>
+      <li>It is <b>not</b> a full ASL translator. Real ASL also uses facial expression, body movement and grammar, which no free in-browser tool reads reliably yet.</li>
+      <li>Words need to be taught (Teach tab) or spelled letter by letter.</li>
+    </ul>
+    <p class="mut" style="margin:6px 0 0;font-size:13px">Learn signs on <a href="https://www.handspeak.com" target="_blank" rel="noopener">Handspeak</a>, then teach them here.</p>
+  </div>
+  <div class="card">
+    <h3>Credits</h3>
+    <small>Hand tracking: Google MediaPipe Hand Landmarker. Letter model: keypoint classifier from <a href="https://github.com/ASLGame/ASL-ML" target="_blank" rel="noopener">ASLGame/ASL-ML</a> (that repository states no license). Demo video: “American Sign Language demo” by Fuzheado, Wikimedia Commons, CC BY-SA 3.0.</small>
+  </div>
+</section>
+
+<script id="core">
+/* Pure logic (no DOM) so it can be tested offline. */
+const ASL=(()=>{
+const LET='ABCDEFGHIJKLMNOPQRSTUVWXYZ ';           // model output order (27)
+const MASK=(()=>{const m=new Float32Array(27).fill(1);m[9]=0;m[25]=0;m[26]=0;return m})(); // J, Z move; no space class
+const DIMS=[42,254,128,64,32,27];
+function parseNet(buf){
+  const f=new Float32Array(buf);let o=0;const L=[];
+  for(let i=0;i<5;i++){const ni=DIMS[i],no=DIMS[i+1];
+    L.push({k:f.subarray(o,o+ni*no),b:f.subarray(o+ni*no,o+ni*no+no),ni,no});o+=ni*no+no}
+  return L;
+}
+function fwd(net,x){
+  let h=x;
+  for(let i=0;i<net.length;i++){
+    const {k,b,ni,no}=net[i],y=new Float32Array(no);
+    for(let j=0;j<no;j++)y[j]=b[j];
+    for(let t=0;t<ni;t++){const v=h[t];if(v===0)continue;const row=t*no;for(let j=0;j<no;j++)y[j]+=v*k[row+j]}
+    if(i<net.length-1)for(let j=0;j<no;j++)if(y[j]<0)y[j]=0;
+    h=y;
+  }
+  let m=-1e9;for(const v of h)if(v>m)m=v;
+  let s=0;const p=new Float32Array(h.length);
+  for(let i=0;i<h.length;i++){p[i]=Math.exp(h[i]-m);s+=p[i]}
+  for(let i=0;i<p.length;i++)p[i]/=s;
+  return p;
+}
+// 42 features: wrist-relative pixel x,y scaled by the largest absolute value (the model's training recipe)
+function feat42(lm,W,H,mirror){
+  const bx=(mirror?1-lm[0].x:lm[0].x)*W,by=lm[0].y*H,f=new Float32Array(42);let m=0;
+  for(let i=0;i<21;i++){
+    const x=((mirror?1-lm[i].x:lm[i].x)*W)-bx,y=lm[i].y*H-by;
+    f[2*i]=x;f[2*i+1]=y;m=Math.max(m,Math.abs(x),Math.abs(y));
+  }
+  m=m||1;for(let i=0;i<42;i++)f[i]/=m;
+  return f;
+}
+// Hand side (and camera mirroring) is unknown, so score the right and left model on both the
+// image and its mirror image and keep the most confident reading.
+function letterProbs(nets,lm,W,H){
+  let best=null,bm=-1;
+  for(const net of nets){for(const mir of [false,true]){
+    const p=fwd(net,feat42(lm,W,H,mir));let s=0;
+    for(let i=0;i<27;i++){p[i]*=MASK[i];s+=p[i]}
+    for(let i=0;i<27;i++)p[i]/=s;
+    let mx=0;for(let i=0;i<27;i++)if(p[i]>mx)mx=p[i];
+    if(mx>bm){bm=mx;best=p}
+  }}
+  return best;
+}
+// kNN features (user-taught shapes)
+function shape(lm,flip){
+  const s=Math.hypot(lm[9].x-lm[0].x,lm[9].y-lm[0].y,lm[9].z-lm[0].z)||1e-3,v=[];
+  for(const p of lm)v.push((flip?-1:1)*(p.x-lm[0].x)/s,(p.y-lm[0].y)/s,(p.z-lm[0].z)/s);
+  return {v,scale:s};
+}
+const dist=(a,b)=>{let d=0;for(let i=0;i<a.length;i++){const t=a[i]-b[i];d+=t*t}return Math.sqrt(d)};
+function classifyTaught(samples,lm){
+  if(!samples.length)return null;
+  const va=shape(lm,false).v,vb=shape(lm,true).v;
+  const d=samples.map(s=>({l:s.l,d:Math.min(dist(va,s.v),dist(vb,s.v))})).sort((a,b)=>a.d-b.d);
+  const k=Math.min(5,d.length),votes={};let tot=0;
+  for(let i=0;i<k;i++){const w=1/(d[i].d+.05);votes[d[i].l]=(votes[d[i].l]||0)+w;tot+=w}
+  let best=null,bw=0;for(const l in votes)if(votes[l]>bw){bw=votes[l];best=l}
+  return {l:best,conf:bw/tot,d:d[0].d,ok:bw/tot>0.6&&d[0].d<3.2};
+}
+function resample(seq,n){
+  const out=[];
+  for(let i=0;i<n;i++){const t=i*(seq.length-1)/(n-1),a=Math.floor(t),b=Math.min(a+1,seq.length-1),f=t-a;
+    out.push(seq[a].map((x,j)=>x*(1-f)+seq[b][j]*f))}
+  return out;
+}
+function classifyMotion(motion,seq){
+  if(!motion.length)return null;
+  const q=resample(seq,16);
+  const d=motion.map(m=>({l:m.l,d:q.reduce((s,f,i)=>s+dist(f,m.seq[i]),0)/16})).sort((a,b)=>a.d-b.d);
+  const second=d.find(x=>x.l!==d[0].l);
+  return {l:d[0].l,conf:Math.max(0,second?1-d[0].d/(second.d+1e-6):1),d:d[0].d};
+}
+// Turns noisy per-frame readings into steady letters.
+class Reader{
+  constructor(o={}){this.N=o.window||5;this.need=o.need||6;this.minConf=o.minConf||0.55;this.spaceMs=o.spaceMs||1100;this.autoSpace=o.autoSpace!==false;this.reset()}
+  reset(){this.win=[];this.hold={lab:null,n:0,locked:false};this.lostAt=null;this.pendingWord=false}
+  // obs: null (no hand) or {probs:Float32Array(27)|null, taught:{l,conf}|null}
+  push(obs,now){
+    if(!obs){
+      this.win.length=0;this.hold={lab:null,n:0,locked:false};
+      if(this.lostAt==null)this.lostAt=now;
+      let space=false;
+      if(this.autoSpace&&this.pendingWord&&now-this.lostAt>this.spaceMs){space=true;this.pendingWord=false}
+      return {hand:false,space};
+    }
+    this.lostAt=null;
+    this.win.push(obs);if(this.win.length>this.N)this.win.shift();
+    const score={},cnt={},psum=new Float32Array(27);let np=0;
+    for(const o of this.win){
+      let l=null,c=0;
+      if(o.taught){l=o.taught.l;c=o.taught.conf}
+      else if(o.probs){let bi=0;for(let i=1;i<27;i++)if(o.probs[i]>o.probs[bi])bi=i;l=LET[bi];c=o.probs[bi];for(let i=0;i<27;i++)psum[i]+=o.probs[i];np++}
+      if(l){score[l]=(score[l]||0)+c;cnt[l]=(cnt[l]||0)+1}
+    }
+    let win=null,ws=0;for(const l in score)if(score[l]>ws){ws=score[l];win=l}
+    const votes=win?cnt[win]:0,conf=win?score[win]/votes:0;
+    const ok=win&&votes>=Math.ceil(this.N*0.6)&&conf>=this.minConf;
+    let top=[];
+    const lastTaught=this.win[this.win.length-1].taught;
+    if(lastTaught&&win===lastTaught.l)top=[[win,conf]];
+    else if(np){const a=[];for(let i=0;i<27;i++)if(MASK[i])a.push([LET[i],psum[i]/np]);a.sort((x,y)=>y[1]-x[1]);top=a.slice(0,3)}
+    if(ok){
+      if(this.hold.lab===win)this.hold.n++;else this.hold={lab:win,n:1,locked:false};
+    }else this.hold={lab:null,n:0,locked:false};
+    let committed=null;
+    if(ok&&this.hold.n>=this.need&&!this.hold.locked){this.hold.locked=true;committed=win;this.pendingWord=true}
+    return {hand:true,label:ok?win:null,guess:win,conf,top,progress:ok?Math.min(1,this.hold.n/this.need):0,committed,locked:this.hold.locked};
+  }
+}
+return {LET,parseNet,fwd,feat42,letterProbs,shape,classifyTaught,resample,classifyMotion,Reader,dist};
+})();
+if(typeof module!=='undefined')module.exports=ASL;
+</script>
 
 <script type="module">
 import {HandLandmarker, FilesetResolver} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
 
 const $=id=>document.getElementById(id);
-const vid=$('vid'),cv=$('cv'),ctx=cv.getContext('2d');
+const vid=$('vid'),cv=$('cv'),ctx=cv.getContext('2d'),stage=$('stage');
 const msg=t=>$('msg').textContent=t||'';
 const KEY='asl-model-v1';
-let model={static:[],motion:[]}; // static:{l,v}, motion:{l,seq}
+let model={static:[],motion:[]};
 try{const s=localStorage.getItem(KEY); if(s) model=JSON.parse(s);}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(model))}catch(e){msg('Storage full or blocked; use Backup to keep your data.')}};
 
-let landmarker=null,stream=null,facing='user',usingFile=false,mode='static';
-let holdDown=false,recording=null,translating=null;
-let hold={lab:null,n:0,locked:false};
+let landmarker=null,tracker=null,delegateUsed='GPU',stream=null,facing='user',usingFile=false,mode='static';
+let holdDown=false,recording=null,translating=null,firstWrist=null;
+let nets=null;
+const reader=new ASL.Reader({autoSpace:true});
 
+// ---------- letter model ----------
+async function loadNets(){
+  try{
+    const [r,l]=await Promise.all(['asl_R.bin','asl_L.bin'].map(f=>fetch('models/'+f,{cache:'force-cache'}).then(x=>{if(!x.ok)throw new Error(f+' '+x.status);return x.arrayBuffer()})));
+    nets=[ASL.parseNet(r),ASL.parseNet(l)];
+  }catch(e){console.warn(e);msg('Built-in letter model could not load. Only shapes you teach will be recognized.')}
+}
+loadNets();
+
+// ---------- tracker ----------
 const CONN=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
-
-let delegateUsed='GPU',tracker=null;
 async function build(delegate){
-  if(!tracker){
-    const fs=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
-    tracker=fs;
-  }
+  if(!tracker) tracker=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
   const base="https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
   landmarker=await HandLandmarker.createFromOptions(tracker,{baseOptions:{modelAssetPath:base,delegate},runningMode:'VIDEO',numHands:2});
   delegateUsed=delegate;
 }
-async function loadModel(){
+async function loadTracker(){
   if(landmarker) return;
-  msg('Loading hand tracker…');
+  setState('Loading hand tracker…','warn');
   for(const d of ['GPU','CPU']){ try{ await build(d); break; }catch(e){console.warn(d,e)} }
-  if(!landmarker) throw new Error('Could not load hand tracker (needs internet on first load).');
+  if(!landmarker) throw new Error('Could not load the hand tracker (needs internet on first load).');
   msg('');
 }
 async function fallbackCPU(){
@@ -153,165 +355,120 @@ async function fallbackCPU(){
   try{ try{landmarker.close()}catch(e){} landmarker=null; await build('CPU'); lastT=-1; msg(''); loop(); }
   catch(e){ msg('Tracking failed: '+(e.message||e)); }
 }
+function setState(t,k){$('state').textContent=t;$('dot').className='dot'+(k?' '+k:'')}
 
+// ---------- sources ----------
+function sizeStage(){ if(vid.videoWidth) stage.style.aspectRatio=vid.videoWidth+'/'+vid.videoHeight; }
+vid.addEventListener('loadedmetadata',sizeStage);
+function begin(){ reader.reset(); $('hint').hidden=true; setState('Looking for a hand…','warn'); loop(); }
 async function startCam(){
   try{
-    await loadModel();
-    stopStream();
+    await loadTracker(); stopStream();
     usingFile=false; vid.removeAttribute('src'); vid.loop=false;
     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:960},height:{ideal:1280}},audio:false});
-    vid.srcObject=stream; await vid.play();
-    setMirror(); $('btnCam').textContent='Stop camera'; loop();
-  }catch(e){msg(e.message||String(e)); }
+    vid.srcObject=stream; await vid.play(); sizeStage();
+    setMirror(); $('btnCam').textContent='Stop camera'; begin();
+  }catch(e){msg(e.message||String(e)); setState('Camera off')}
 }
 function stopStream(){ if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;} vid.srcObject=null; }
 function setMirror(){ const m=facing==='user'&&!usingFile; vid.classList.toggle('mirror',m); cv.classList.toggle('mirror',m); }
-
-$('btnCam').onclick=()=>{ if(stream){stopStream();$('btnCam').textContent='Start camera';$('state').textContent='Camera off';} else startCam(); };
+$('btnCam').onclick=()=>{ if(stream){stopStream();$('btnCam').textContent='Start camera';setState('Camera off');$('big').classList.remove('show')} else startCam(); };
 $('btnFlip').onclick=()=>{ facing=facing==='user'?'environment':'user'; if(stream) startCam(); };
 $('btnFile').onclick=()=>$('file').click();
 $('file').onchange=async e=>{
   const f=e.target.files[0]; if(!f) return;
   try{
-    await loadModel(); stopStream(); usingFile=true; setMirror();
+    await loadTracker(); stopStream(); usingFile=true; setMirror();
     vid.src=URL.createObjectURL(f); vid.muted=true; vid.loop=false;
-    await vid.play(); $('btnCam').textContent='Start camera'; loop();
+    await vid.play(); sizeStage(); $('btnCam').textContent='Start camera'; begin();
   }catch(err){msg(err.message)}
 };
-
-$('btnUrl').onclick=async()=>{
-  const u=$('urlIn').value.trim(); if(!u) return;
+$('btnLink').onclick=()=>{$('linkRow').hidden=!$('linkRow').hidden};
+async function playUrl(u){
   try{
-    await loadModel(); stopStream(); usingFile=true; setMirror();
+    await loadTracker(); stopStream(); usingFile=true; setMirror();
     vid.crossOrigin='anonymous'; vid.src=u; vid.muted=true; vid.loop=true;
-    await vid.play(); $('btnCam').textContent='Start camera'; loop();
-  }catch(err){msg('Could not play that link: '+(err.message||err))}
+    await vid.play(); sizeStage(); $('btnCam').textContent='Start camera'; begin();
+  }catch(err){msg('Could not play that link: '+(err.message||err)); setState('Camera off')}
+}
+$('btnUrl').onclick=()=>{const u=$('urlIn').value.trim(); if(u) playUrl(u)};
+$('btnDemo').onclick=()=>{
+  const u='https://upload.wikimedia.org/wikipedia/commons/transcoded/6/64/American_Sign_Language_demo_-_Travis_Dougherty.ogv/American_Sign_Language_demo_-_Travis_Dougherty.ogv.480p.vp9.webm';
+  $('urlIn').value=u; text=''; renderOut(); playUrl(u);
 };
-$('btnDemo').onclick=()=>{$('urlIn').value='https://upload.wikimedia.org/wikipedia/commons/transcoded/6/64/American_Sign_Language_demo_-_Travis_Dougherty.ogv/American_Sign_Language_demo_-_Travis_Dougherty.ogv.480p.vp9.webm';$('btnUrl').click()};
-// ---------- features ----------
-function shape(lm,handed){
-  const s=Math.hypot(lm[9].x-lm[0].x,lm[9].y-lm[0].y,(lm[9].z-lm[0].z))||1e-3;
-  const flip=handed==='Left'?-1:1; // fold left hand onto right-hand space
-  const v=[];
-  for(const p of lm){ v.push(flip*(p.x-lm[0].x)/s,(p.y-lm[0].y)/s,(p.z-lm[0].z)/s); }
-  return {v,scale:s};
-}
-const dist=(a,b)=>{let d=0;for(let i=0;i<a.length;i++){const t=a[i]-b[i];d+=t*t}return Math.sqrt(d)};
-
-function pickHand(res){
-  if(!res.landmarks||!res.landmarks.length) return null;
-  const i=0; // first detected hand
-  const h=(res.handedness[i]&&res.handedness[i][0]&&res.handedness[i][0].categoryName)||'Right';
-  // camera selfie mode: MediaPipe assumes mirrored input; for unmirrored video labels flip. We only need consistency.
-  return {lm:res.landmarks[i],h};
-}
-
-function classifyStatic(v){
-  if(!model.static.length) return null;
-  const d=model.static.map(s=>({l:s.l,d:dist(v,s.v)})).sort((a,b)=>a.d-b.d);
-  const k=Math.min(5,d.length), votes={};
-  let tot=0;
-  for(let i=0;i<k;i++){const w=1/(d[i].d+.05);votes[d[i].l]=(votes[d[i].l]||0)+w;tot+=w}
-  let best=null,bw=0; for(const l in votes) if(votes[l]>bw){bw=votes[l];best=l}
-  return {l:best,conf:bw/tot,d:d[0].d};
-}
-
-// Starter guesses from finger geometry (no training needed). Approximate: train the app for reliable results.
-function ruleGuess(lm){
-  const d=(a,b)=>Math.hypot(lm[a].x-lm[b].x,lm[a].y-lm[b].y,lm[a].z-lm[b].z);
-  const sc=d(0,9)||1e-3, ext=(t,p)=>d(t,0)>d(p,0)*1.08;
-  const I=ext(8,6),M=ext(12,10),R=ext(16,14),K=ext(20,18), T=d(4,5)>0.65*sc;
-  if(d(4,8)<0.35*sc&&M&&R&&K) return 'F';
-  if(d(4,8)<0.45*sc&&d(4,12)<0.6*sc&&d(4,16)<0.85*sc) return 'O';
-  const n=I+M+R+K;
-  if(n===4) return T?'5':(d(8,20)/sc>1.0?'4':'B');
-  if(I&&!M&&!R&&!K) return T?'L':'1';
-  if(I&&M&&!R&&!K) return d(8,12)/sc>0.45?'V':'U';
-  if(I&&M&&R&&!K) return 'W';
-  if(!I&&!M&&!R&&K) return T?'Y':'I';
-  if(n===0) return T?'A':'S';
-  return null;
-}
-function resample(seq,n){
-  const out=[];
-  for(let i=0;i<n;i++){
-    const t=i*(seq.length-1)/(n-1), a=Math.floor(t), b=Math.min(a+1,seq.length-1), f=t-a;
-    out.push(seq[a].map((x,j)=>x*(1-f)+seq[b][j]*f));
-  }
-  return out;
-}
-function classifyMotion(seq){
-  if(!model.motion.length) return null;
-  const q=resample(seq,16);
-  const d=model.motion.map(m=>({l:m.l,d:q.reduce((s,f,i)=>s+dist(f,m.seq[i]),0)/16})).sort((a,b)=>a.d-b.d);
-  const second=d.find(x=>x.l!==d[0].l);
-  const conf=second?1-d[0].d/(second.d+1e-6):1;
-  return {l:d[0].l,conf:Math.max(0,conf),d:d[0].d};
-}
 
 // ---------- main loop ----------
-let lastT=-1,motionBuf=[],firstWrist=null;
+let lastT=-1;
 function loop(){
   if(!landmarker||(!stream&&!usingFile)) return;
-  $('hint').hidden=true;
   if(vid.readyState>=2 && vid.currentTime!==lastT){
     lastT=vid.currentTime;
     if(cv.width!==vid.videoWidth){cv.width=vid.videoWidth;cv.height=vid.videoHeight}
     let res;
     try{ res=landmarker.detectForVideo(vid,performance.now()); }
     catch(e){ if(delegateUsed==='GPU'){fallbackCPU()} else {msg('Tracking error: '+(e.message||e))} return; }
-    draw(res); step(res);
+    step(res);
   }
-  if(usingFile&&vid.ended){$('state').textContent='Video finished';return}
+  if(usingFile&&vid.ended){setState('Video finished');return}
   requestAnimationFrame(loop);
 }
-function draw(res){
-  ctx.clearRect(0,0,cv.width,cv.height);
-  ctx.lineWidth=3;ctx.strokeStyle='#4f8cff';ctx.fillStyle='#fff';
-  for(const lm of res.landmarks||[]){
-    for(const [a,b] of CONN){ctx.beginPath();ctx.moveTo(lm[a].x*cv.width,lm[a].y*cv.height);ctx.lineTo(lm[b].x*cv.width,lm[b].y*cv.height);ctx.stroke()}
-    for(const p of lm){ctx.beginPath();ctx.arc(p.x*cv.width,p.y*cv.height,3,0,7);ctx.fill()}
-  }
+function pickHand(res){
+  if(!res.landmarks||!res.landmarks.length) return null;
+  let bi=0; // signing hand is usually the higher one
+  res.landmarks.forEach((lm,i)=>{if(lm[0].y<res.landmarks[bi][0].y)bi=i});
+  return res.landmarks[bi];
 }
-function frameFeat(h){
-  const {v,scale}=shape(h.lm,h.h);
-  if(!firstWrist) firstWrist={x:h.lm[0].x,y:h.lm[0].y};
-  const px=(h.lm[0].x-firstWrist.x)/scale*0.5, py=(h.lm[0].y-firstWrist.y)/scale*0.5;
-  return v.concat([px,py]);
+function drawHand(lm,col){
+  ctx.clearRect(0,0,cv.width,cv.height); if(!lm) return;
+  const w=cv.width,h=cv.height,lw=Math.max(2,w/220);
+  ctx.lineWidth=lw;ctx.strokeStyle=col;ctx.fillStyle='#fff';
+  for(const [a,b] of CONN){ctx.beginPath();ctx.moveTo(lm[a].x*w,lm[a].y*h);ctx.lineTo(lm[b].x*w,lm[b].y*h);ctx.stroke()}
+  for(const p of lm){ctx.beginPath();ctx.arc(p.x*w,p.y*h,lw*1.3,0,7);ctx.fill()}
+}
+function frameFeat(lm){
+  const {v,scale}=ASL.shape(lm,false);
+  if(!firstWrist) firstWrist={x:lm[0].x,y:lm[0].y};
+  return v.concat([(lm[0].x-firstWrist.x)/scale*0.5,(lm[0].y-firstWrist.y)/scale*0.5]);
+}
+const RING=226.2;
+function showBig(letter,progress,weak,col){
+  const b=$('big');b.classList.add('show');b.classList.toggle('weak',!!weak);
+  $('bigL').textContent=letter||'';
+  const r=$('ring');r.style.strokeDashoffset=RING*(1-progress);r.style.stroke=col||'var(--ok)';
 }
 function step(res){
-  const h=pickHand(res);
-  const st=$('state'),pr=$('pred');
-  if(!h){ st.textContent='No hand in view'; pr.textContent='–'; hold={lab:null,n:0,locked:false}; $('prog').style.width='0'; return; }
-  const {v}=shape(h.lm,h.h);
-
-  if(holdDown){ addStatic(v); }
-
-  if(recording){
-    recording.seq.push(frameFeat(h));
+  const lm=pickHand(res), now=performance.now();
+  if(!lm){
+    drawHand(null);
+    const ev=reader.push(null,now);
+    setState('No hand in view','warn'); $('big').classList.remove('show'); renderBars(null);
+    if(ev.space&&mode==='static'){ text+=' '; renderOut(); }
+    renderCap(null);
     return;
   }
-  if(translating){
-    translating.seq.push(frameFeat(h));
-    return;
-  }
-  if(mode==='static'){
-    let c=classifyStatic(v), src='';
-    let ok=!!c&&c.conf>0.6&&c.d<3.2;
-    if(ok) src='';
-    else { const g=ruleGuess(h.lm); if(g){c={l:g,conf:0.7,d:0};ok=true;src='guess '} else ok=false; }
-    pr.textContent=ok?c.l:'?'; st.textContent=ok?(src?'Guess (not trained)':Math.round(c.conf*100)+'% sure'):'Not sure';
-    if(ok&&c.l===hold.lab){hold.n++}else{hold={lab:ok?c.l:null,n:ok?1:0,locked:false}}
-    $('prog').style.width=Math.min(100,hold.n/12*100)+'%';
-    if(hold.n>=12&&!hold.locked){hold.locked=true;commit(c.l)}
-  }else{ st.textContent='Hand seen. Tap Translate sign.'; pr.textContent='✋'; }
+  if(holdDown) addStatic(lm);
+  if(recording){ recording.seq.push(frameFeat(lm)); drawHand(lm,'#f5b942'); return; }
+  if(translating){ translating.seq.push(frameFeat(lm)); drawHand(lm,'#f5b942'); return; }
+  if(mode!=='static'){ drawHand(lm,'#4f8cff'); setState('Hand seen · tap Translate sign','on'); showBig('✋',0,false); return; }
+
+  const W=vid.videoWidth,H=vid.videoHeight;
+  const taught=ASL.classifyTaught(model.static,lm);
+  const obs={taught:taught&&taught.ok?{l:taught.l,conf:taught.conf}:null,probs:nets?ASL.letterProbs(nets,lm,W,H):null};
+  const ev=reader.push(obs,now);
+  const good=ev.label!=null;
+  drawHand(lm,good?'#33c27f':'#4f8cff');
+  if(ev.committed){ text+=ev.committed; renderOut(); }
+  setState(good?(obs.taught?'Reading (your training)':'Reading'):'Not sure','on');
+  showBig(ev.guess||'',ev.progress,!good,ev.locked?'#4f8cff':'#33c27f');
+  renderBars(ev.top);
+  renderCap(good&&!ev.locked&&ev.progress>0.15?ev.label:null);
 }
 
 // ---------- training ----------
-function addStatic(v){
-  const lab=$('label').value.trim().toUpperCase(); if(!lab) {msg('Type a label first.');return}
+function addStatic(lm){
+  const lab=$('label').value.trim().toUpperCase(); if(!lab){msg('Type a label first.');return}
   if(model.static.filter(s=>s.l===lab).length>=200) return;
-  model.static.push({l:lab,v:v.map(x=>+x.toFixed(3))});
+  model.static.push({l:lab,v:ASL.shape(lm,false).v.map(x=>+x.toFixed(3))});
   refresh();
 }
 const hb=$('btnHold');
@@ -322,7 +479,7 @@ hb.addEventListener('contextmenu',e=>e.preventDefault());
 
 function countdownCapture(kind,btn){
   const lab=$('label').value.trim().toUpperCase();
-  if(kind==='rec'&&!lab){msg('Type a label first.');return}
+  if(kind==='rec'&&!lab){msg('Type a label first (Teach tab).');return}
   if(!stream&&!usingFile){msg('Start the camera first.');return}
   firstWrist=null;
   const obj={seq:[]}; if(kind==='rec')recording=obj; else translating=obj;
@@ -331,13 +488,12 @@ function countdownCapture(kind,btn){
     clearInterval(iv); btn.disabled=false;
     if(kind==='rec'){recording=null;btn.textContent='Record sign (2s)';
       if(obj.seq.length<8){msg('Hand not seen enough. Try again.');return}
-      model.motion.push({l:lab,seq:resample(obj.seq,16).map(f=>f.map(x=>+x.toFixed(3)))});save();refresh();msg('Saved a take of '+lab);
+      model.motion.push({l:lab,seq:ASL.resample(obj.seq,16).map(f=>f.map(x=>+x.toFixed(3)))});save();refresh();msg('Saved a take of '+lab);
     }else{translating=null;btn.textContent='Translate sign (2s)';
       if(obj.seq.length<8){msg('Hand not seen enough. Try again.');return}
-      const c=classifyMotion(obj.seq);
-      if(!c){msg('No moving signs trained yet.');return}
-      $('pred').textContent=c.l;
-      if(c.conf>0.15)commit(c.l,true); else msg('Not sure; best guess was '+c.l);
+      const c=ASL.classifyMotion(model.motion,obj.seq);
+      if(!c){msg('No moving signs taught yet (Teach tab).');return}
+      if(c.conf>0.15){commitWord(c.l);showBig(c.l[0],1,false)}else msg('Not sure; best guess was '+c.l);
     }
   },1000);
 }
@@ -346,34 +502,53 @@ $('btnTranslate').onclick=()=>countdownCapture('tr',$('btnTranslate'));
 
 // ---------- output ----------
 let text='';
-function commit(l,word){ text+=(word&&text&&!text.endsWith(' ')?' ':'')+l.toLowerCase().replace(/^./,c=>text===''||text.endsWith(' ')?c.toUpperCase():c)+(word?' ':''); renderOut(); }
-function renderOut(){$('out').textContent=text||'Your translation appears here.';$('cap').textContent=text.slice(-48)}
+function commitWord(w){ const t=w.length>1?w[0]+w.slice(1).toLowerCase():w; text+=(text&&!text.endsWith(' ')?' ':'')+t+' '; renderOut(); }
+function renderOut(){const o=$('out');o.textContent=text||'Your translation appears here.';o.classList.toggle('empty',!text);renderCap(null)}
+function renderCap(pending){
+  const c=$('cap');
+  const tail=text.slice(-36).replace(/ $/,'\u00a0');
+  c.innerHTML='';
+  if(!text&&!pending){c.innerHTML='<span class="ph">Translation shows here</span>';return}
+  c.appendChild(document.createTextNode(tail));
+  if(pending){const s=document.createElement('span');s.className='pend';s.textContent=pending;c.appendChild(s)}
+}
+function renderBars(top){
+  const b=$('bars');
+  if(!top||!top.length){b.innerHTML='<small>Waiting for a hand…</small>';return}
+  b.innerHTML=top.map(([l,p])=>'<div class="bar"><b>'+l+'</b><div class="t"><i style="width:'+Math.round(p*100)+'%"></i></div><span>'+Math.round(p*100)+'%</span></div>').join('');
+}
 $('btnSpace').onclick=()=>{text+=' ';renderOut()};
 $('btnBack').onclick=()=>{text=text.slice(0,-1);renderOut()};
-$('btnClear').onclick=()=>{text='';renderOut()};
-$('btnSpeak').onclick=()=>{ if(text&&'speechSynthesis' in window){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(text))} };
+$('btnClear').onclick=()=>{text='';reader.reset();renderOut()};
+$('btnSpeak').onclick=()=>{ if(text&&'speechSynthesis' in window){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(text.toLowerCase()))} };
+$('btnCopy').onclick=async()=>{try{await navigator.clipboard.writeText(text);msg('Copied.')}catch(e){msg('Could not copy; select the text instead.')}};
+$('autoSpace').onchange=e=>{reader.autoSpace=e.target.checked};
 
 // ---------- UI ----------
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  [...$('tabs').children].forEach(x=>x.classList.toggle('on',x===b));
+  for(const t of ['tr','teach','learn'])$('tab-'+t).hidden=t!==b.dataset.t};
 $('mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;
   [...$('mode').children].forEach(x=>x.classList.toggle('on',x===b));
   $('staticHelp').hidden=mode!=='static';$('motionHelp').hidden=mode!=='motion';
-  $('trainStatic').hidden=mode!=='static';$('trainMotion').hidden=mode!=='motion';};
+  $('trainStatic').hidden=mode!=='static';$('trainMotion').hidden=mode!=='motion';
+  reader.reset();if(mode!=='static')$('big').classList.remove('show')};
 function refresh(){
-  const c={};model.static.forEach(s=>c[s.l]=[(c[s.l]||[0,0])[0]+1,0]);
+  const c={};model.static.forEach(s=>c[s.l]=(c[s.l]||0)+1);
   const m={};model.motion.forEach(s=>m[s.l]=(m[s.l]||0)+1);
   const ch=$('chips');ch.innerHTML='';
   const add=(l,n,mo)=>{const d=document.createElement('span');d.className='chip'+(mo?' m':'');d.innerHTML=l+'<i>'+n+(mo?' takes':'')+' ✕</i>';
     d.onclick=()=>{if(confirm('Delete '+l+'?')){model.static=model.static.filter(s=>mo||s.l!==l);model.motion=model.motion.filter(s=>!mo||s.l!==l);save();refresh()}};ch.appendChild(d)};
-  Object.keys(c).sort().forEach(l=>add(l,c[l][0],false));
+  Object.keys(c).sort().forEach(l=>add(l,c[l],false));
   Object.keys(m).sort().forEach(l=>add(l,m[l],true));
-  if(!ch.children.length)ch.innerHTML='<small>Nothing trained yet. Type "A", hold your hand in the A shape, and hold the green button.</small>';
+  if(!ch.children.length)ch.innerHTML='<small>Nothing taught yet. That is fine: letters A–Y already work.</small>';
   const dl=$('labels');dl.innerHTML='';
   'ABCDEFGHIKLMNOPQRSTUVWXY'.split('').forEach(x=>{const o=document.createElement('option');o.value=x;dl.appendChild(o)});
 }
 $('btnExport').onclick=()=>{$('data').value=JSON.stringify(model)};
 $('btnImport').onclick=()=>{try{const m=JSON.parse($('data').value);if(!m.static||!m.motion)throw 0;model=m;save();refresh();msg('Loaded.')}catch(e){msg('That data could not be read.')}};
-$('btnWipe').onclick=()=>{if(confirm('Delete all training data?')){model={static:[],motion:[]};save();refresh()}};
-const QUICK=['A','B','C','D','E','F','G','H','I','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','1','2','3','4','5','J','Z','HELLO','THANK YOU','PLEASE','SORRY','YES','NO','HELP'];
+$('btnWipe').onclick=()=>{if(confirm('Delete all taught data?')){model={static:[],motion:[]};save();refresh()}};
+const QUICK=['1','2','3','4','5','J','Z','HELLO','THANK YOU','PLEASE','SORRY','YES','NO','HELP'];
 QUICK.forEach(q=>{const s=document.createElement('span');s.className='chip';s.textContent=q;
   s.onclick=()=>{$('label').value=q;const mo=q.length>1||q==='J'||q==='Z';
     $('mode').querySelector('[data-m="'+(mo?'motion':'static')+'"]').click();};
