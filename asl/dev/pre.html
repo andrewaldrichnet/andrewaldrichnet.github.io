@@ -1,24 +1,18 @@
 <!DOCTYPE html><meta charset=utf-8><title>pre</title>
 <body style="font:12px monospace;white-space:pre-wrap"><div id=o>loading…</div>
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+
 <script>
 (async()=>{
 const o=document.getElementById('o');const log=s=>o.textContent+= '\n'+s;
 try{
-await tf.setBackend('cpu');await tf.ready();
+
 const base='https://huggingface.co/AmimulBmeIU/asl-alphabet-classifier/resolve/main/tfjs/';
-const mj=await (await fetch(base+'model.json')).json();
-log('keys '+Object.keys(mj).join(',')+' fmt '+mj.format+' gen '+mj.generatedBy);
-log(JSON.stringify(mj.modelTopology).slice(0,1500));
-log(JSON.stringify(mj.weightsManifest).slice(0,800));
-const cfg=mj.modelTopology.model_config?mj.modelTopology.model_config:mj.modelTopology;
-const layers=cfg.config.layers;
-if(layers[0].class_name!=='InputLayer'||!layers[0].config.batch_input_shape){
-  layers[0].config.batch_input_shape=[null,63];
-}
 const wbuf=await (await fetch(base+'group1-shard1of1.bin')).arrayBuffer();
-const specs=[];for(const g of mj.weightsManifest)specs.push(...g.weights);
-const model=await tf.loadLayersModel(tf.io.fromMemory({modelTopology:mj.modelTopology,weightSpecs:specs,weightData:wbuf}));
+const W=new Float32Array(wbuf);log('weights '+W.length);
+let off=0;const take=n=>{const r=W.subarray(off,off+n);off+=n;return r};
+const L1={k:take(63*128),b:take(128)},L2={k:take(128*64),b:take(64)},L3={k:take(64*24),b:take(24)};
+const dense=(x,L,i,o,relu)=>{const y=new Float32Array(o);for(let j=0;j<o;j++){let s=L.b[j];for(let t=0;t<i;t++)s+=x[t]*L.k[t*o+j];y[j]=relu?Math.max(0,s):s}return y};
+const model={predict:x=>{let h=dense(x,L1,63,128,1);h=dense(h,L2,128,64,1);const z=dense(h,L3,64,24,0);const m=Math.max(...z);const e=Array.from(z,v=>Math.exp(v-m));const t=e.reduce((a,b)=>a+b);return e.map(v=>v/t)}};
 const labels='ABCDEFGHIKLMNOPQRSTUVWXY'.split('');
 const data=await (await fetch('lm_alpha.json?v=1')).json();
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
@@ -41,7 +35,7 @@ for(const [vn,f] of Object.entries(V)){
    let l=d[0].lm,h=d[0].h;
    if(mir){l=l.map(p=>[1-p[0],p[1],p[2]]);}
    const x=f(l,h);
-   const p=tf.tidy(()=>Array.from(model.predict(tf.tensor2d([x])).dataSync()));
+   const p=model.predict(x);
    const idx=p.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]);
    const pred=labels[idx[0][1]];if(pred===L)ok++;
    if(idx.slice(0,3).some(t=>labels[t[1]]===L))top3++;
