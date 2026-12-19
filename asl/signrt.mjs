@@ -34,7 +34,7 @@ export async function createHolistic(){
     if(l)hands.push({points:pts(l),side:'left'});
     if(rt)hands.push({points:pts(rt),side:'right'});
     const pose=r.poseLandmarks[0],face=r.faceLandmarks[0];
-    return {frame:assembleFrame({hands,pose:pose?pts(pose):null,face:face?pts(face):null}),poses:r.poseLandmarks.length,hands:hands.length};
+    return {frame:assembleFrame({hands,pose:pose?pts(pose):null,face:face?pts(face):null}),poses:r.poseLandmarks.length,hands:hands.length,draw:{hands:hands.map(h=>h.points),pose:pose?pts(pose):null}};
   };
   return {
     get delegate(){return delegate},
