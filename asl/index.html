@@ -15,7 +15,7 @@ p.sub{color:var(--mut);margin:0 0 10px;font-size:13px}
 .stage{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:3/4;max-height:60vh;width:100%}
 .stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .mirror{transform:scaleX(-1)}
-.badge{position:absolute;left:8px;bottom:8px;right:8px;background:rgba(0,0,0,.6);border-radius:10px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;font-size:15px}
+.badge{position:absolute;left:8px;top:8px;right:8px;background:rgba(0,0,0,.6);border-radius:10px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;font-size:15px}
 .badge b{font-size:28px}
 button,select,input{font:inherit;color:var(--fg);background:#2a2f3a;border:0;border-radius:10px;padding:10px 12px}
 button{font-weight:600}
@@ -34,6 +34,9 @@ button:disabled{opacity:.4}
 .chip i{font-style:normal;color:var(--mut);margin-left:4px}
 .chip.m{outline:1px solid var(--acc)}
 textarea{width:100%;min-height:70px;background:#0b0d11;color:var(--fg);border:0;border-radius:10px;padding:8px;font:12px monospace}
+.cap{position:absolute;left:0;right:0;bottom:0;padding:28px 12px 12px;background:linear-gradient(transparent,rgba(0,0,0,.85));font-size:26px;font-weight:700;line-height:1.2;text-shadow:0 1px 3px #000;min-height:70px;display:flex;align-items:flex-end}
+.prog{position:absolute;left:0;bottom:0;height:5px;background:var(--ok);width:0;transition:width .08s}
+.hint{position:absolute;left:12px;right:12px;top:50%;transform:translateY(-50%);text-align:center;color:#cfd3dc;font-size:15px;pointer-events:none}
 small{color:var(--mut)}
 #msg{color:var(--mut);font-size:13px;min-height:18px}
 </style>
@@ -46,6 +49,9 @@ small{color:var(--mut)}
   <video id="vid" playsinline muted></video>
   <canvas id="cv"></canvas>
   <div class="badge"><span id="state">Camera off</span><b id="pred">–</b></div>
+  <div class="hint" id="hint">Tap “Try demo video” or Start camera</div>
+  <div class="cap" id="cap"></div>
+  <div class="prog" id="prog"></div>
 </div>
 <div id="msg"></div>
 
@@ -56,6 +62,7 @@ small{color:var(--mut)}
   <input type="file" id="file" accept="video/*" hidden>
 </div>
 <div class="row"><input id="urlIn" type="url" placeholder="…or paste a video link (needs CORS, e.g. Wikimedia Commons)" style="flex:3"><button id="btnUrl">Load link</button></div>
+<div class="row"><button class="g" id="btnDemo">Try demo video (ASL alphabet)</button></div>
 
 <div class="card">
   <div class="seg" id="mode">
@@ -176,10 +183,11 @@ $('btnUrl').onclick=async()=>{
   const u=$('urlIn').value.trim(); if(!u) return;
   try{
     await loadModel(); stopStream(); usingFile=true; setMirror();
-    vid.crossOrigin='anonymous'; vid.src=u; vid.muted=true; vid.loop=false;
+    vid.crossOrigin='anonymous'; vid.src=u; vid.muted=true; vid.loop=true;
     await vid.play(); $('btnCam').textContent='Start camera'; loop();
   }catch(err){msg('Could not play that link: '+(err.message||err))}
 };
+$('btnDemo').onclick=()=>{$('urlIn').value='https://upload.wikimedia.org/wikipedia/commons/transcoded/6/64/American_Sign_Language_demo_-_Travis_Dougherty.ogv/American_Sign_Language_demo_-_Travis_Dougherty.ogv.480p.vp9.webm';$('btnUrl').click()};
 // ---------- features ----------
 function shape(lm,handed){
   const s=Math.hypot(lm[9].x-lm[0].x,lm[9].y-lm[0].y,(lm[9].z-lm[0].z))||1e-3;
@@ -208,6 +216,22 @@ function classifyStatic(v){
   return {l:best,conf:bw/tot,d:d[0].d};
 }
 
+// Starter guesses from finger geometry (no training needed). Approximate: train the app for reliable results.
+function ruleGuess(lm){
+  const d=(a,b)=>Math.hypot(lm[a].x-lm[b].x,lm[a].y-lm[b].y,lm[a].z-lm[b].z);
+  const sc=d(0,9)||1e-3, ext=(t,p)=>d(t,0)>d(p,0)*1.08;
+  const I=ext(8,6),M=ext(12,10),R=ext(16,14),K=ext(20,18), T=d(4,5)>0.65*sc;
+  if(d(4,8)<0.35*sc&&M&&R&&K) return 'F';
+  if(d(4,8)<0.45*sc&&d(4,12)<0.6*sc&&d(4,16)<0.85*sc) return 'O';
+  const n=I+M+R+K;
+  if(n===4) return T?'5':(d(8,20)/sc>1.0?'4':'B');
+  if(I&&!M&&!R&&!K) return T?'L':'1';
+  if(I&&M&&!R&&!K) return d(8,12)/sc>0.45?'V':'U';
+  if(I&&M&&R&&!K) return 'W';
+  if(!I&&!M&&!R&&K) return T?'Y':'I';
+  if(n===0) return T?'A':'S';
+  return null;
+}
 function resample(seq,n){
   const out=[];
   for(let i=0;i<n;i++){
@@ -229,6 +253,7 @@ function classifyMotion(seq){
 let lastT=-1,motionBuf=[],firstWrist=null;
 function loop(){
   if(!landmarker||(!stream&&!usingFile)) return;
+  $('hint').hidden=true;
   if(vid.readyState>=2 && vid.currentTime!==lastT){
     lastT=vid.currentTime;
     if(cv.width!==vid.videoWidth){cv.width=vid.videoWidth;cv.height=vid.videoHeight}
@@ -257,7 +282,7 @@ function frameFeat(h){
 function step(res){
   const h=pickHand(res);
   const st=$('state'),pr=$('pred');
-  if(!h){ st.textContent='No hand'; pr.textContent='–'; hold={lab:null,n:0,locked:false}; return; }
+  if(!h){ st.textContent='No hand in view'; pr.textContent='–'; hold={lab:null,n:0,locked:false}; $('prog').style.width='0'; return; }
   const {v}=shape(h.lm,h.h);
 
   if(holdDown){ addStatic(v); }
@@ -271,11 +296,13 @@ function step(res){
     return;
   }
   if(mode==='static'){
-    const c=classifyStatic(v);
-    if(!c){st.textContent='Teach me a hand shape below';pr.textContent='?';return}
-    const ok=c.conf>0.6&&c.d<3.2;
-    pr.textContent=ok?c.l:'?'; st.textContent=ok?Math.round(c.conf*100)+'% sure':'Not sure';
+    let c=classifyStatic(v), src='';
+    let ok=!!c&&c.conf>0.6&&c.d<3.2;
+    if(ok) src='';
+    else { const g=ruleGuess(h.lm); if(g){c={l:g,conf:0.7,d:0};ok=true;src='guess '} else ok=false; }
+    pr.textContent=ok?c.l:'?'; st.textContent=ok?(src?'Guess (not trained)':Math.round(c.conf*100)+'% sure'):'Not sure';
     if(ok&&c.l===hold.lab){hold.n++}else{hold={lab:ok?c.l:null,n:ok?1:0,locked:false}}
+    $('prog').style.width=Math.min(100,hold.n/12*100)+'%';
     if(hold.n>=12&&!hold.locked){hold.locked=true;commit(c.l)}
   }else{ st.textContent='Hand seen. Tap Translate sign.'; pr.textContent='✋'; }
 }
@@ -320,7 +347,7 @@ $('btnTranslate').onclick=()=>countdownCapture('tr',$('btnTranslate'));
 // ---------- output ----------
 let text='';
 function commit(l,word){ text+=(word&&text&&!text.endsWith(' ')?' ':'')+l.toLowerCase().replace(/^./,c=>text===''||text.endsWith(' ')?c.toUpperCase():c)+(word?' ':''); renderOut(); }
-function renderOut(){$('out').textContent=text||'Your translation appears here.'}
+function renderOut(){$('out').textContent=text||'Your translation appears here.';$('cap').textContent=text.slice(-48)}
 $('btnSpace').onclick=()=>{text+=' ';renderOut()};
 $('btnBack').onclick=()=>{text=text.slice(0,-1);renderOut()};
 $('btnClear').onclick=()=>{text='';renderOut()};
